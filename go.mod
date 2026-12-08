@@ -1,6 +1,6 @@
 module git.vsu.ru/ai/ups-agent
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/gosnmp/gosnmp v1.47.0
