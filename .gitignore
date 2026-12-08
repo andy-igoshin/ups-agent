@@ -2,3 +2,4 @@ ups-agent
 .vscode/
 *.CU*
 *.log
+ups-agent.yml
