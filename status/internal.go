@@ -311,7 +311,11 @@ func getOutputCurrent(st map[string]any) (a float64) {
 }
 
 func getOutputFrequency(st map[string]any) (l string) {
-	if v, ok := st[card.UpsSmartOutputFrequency]; ok {
+	oid := card.UpsSmartOutputFrequency
+	if isThreePhase(st) {
+		oid = card.UpsThreePhaseOutputFrequency
+	}
+	if v, ok := st[oid]; ok {
 		if val, ok := v.(int); ok {
 			l = fmt.Sprintf("%.1f Гц", float64(val)/10)
 		}
@@ -355,6 +359,60 @@ func getOutputStatus(st map[string]any) (s string) {
 
 func getOutputVoltage(st map[string]any) string {
 	return fmt.Sprintf("%.1f В", getOutputVoltageVolt(st))
+}
+
+// isThreePhase сообщает, что ИБП работает в трёхфазном режиме.
+func isThreePhase(st map[string]any) bool {
+	if v, ok := st[card.UpsBaseInputPhase]; ok {
+		if val, ok := v.(int); ok && val == 3 {
+			return true
+		}
+	}
+	return false
+}
+
+// getOutputVoltageThreePhase возвращает выходное напряжение по фазам R/S/T.
+func getOutputVoltageThreePhase(st map[string]any) (l []string) {
+	if !isThreePhase(st) {
+		return
+	}
+	for _, oid := range []struct {
+		phase string
+		oid   string
+	}{
+		{"R", card.UpsThreePhaseOutputVoltageR},
+		{"S", card.UpsThreePhaseOutputVoltageS},
+		{"T", card.UpsThreePhaseOutputVoltageT},
+	} {
+		if v, ok := st[oid.oid]; ok {
+			if val, ok := v.(int); ok {
+				l = append(l, fmt.Sprintf("%s: %.1f В", oid.phase, float64(val)/10))
+			}
+		}
+	}
+	return
+}
+
+// getOutputLoadThreePhase возвращает выходную загрузку по фазам R/S/T.
+func getOutputLoadThreePhase(st map[string]any) (l []string) {
+	if !isThreePhase(st) {
+		return
+	}
+	for _, oid := range []struct {
+		phase string
+		oid   string
+	}{
+		{"R", card.UpsThreePhaseOutputLoadPercentageR},
+		{"S", card.UpsThreePhaseOutputLoadPercentageS},
+		{"T", card.UpsThreePhaseOutputLoadPercentageT},
+	} {
+		if v, ok := st[oid.oid]; ok {
+			if val, ok := v.(int); ok {
+				l = append(l, fmt.Sprintf("%s: %.1f%%", oid.phase, float64(val)/10))
+			}
+		}
+	}
+	return
 }
 
 func getOutputVoltageVolt(st map[string]any) (vo float64) {

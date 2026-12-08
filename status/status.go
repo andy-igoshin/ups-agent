@@ -38,9 +38,29 @@ func Print(conf *config.Config) error {
 	}
 	fmt.Printf(form, "Line Frequency", getLineFreq(st))
 	fmt.Printf(form, "Line Fail Cause", getLineFailCause(st))
-	fmt.Printf(form, "Output Voltage", getOutputVoltage(st))
+	if ov := getOutputVoltageThreePhase(st); len(ov) > 0 {
+		for i, v := range ov {
+			label := ""
+			if i == 0 {
+				label = "Output Voltage"
+			}
+			fmt.Printf(form, label, v)
+		}
+	} else {
+		fmt.Printf(form, "Output Voltage", getOutputVoltage(st))
+	}
 	fmt.Printf(form, "Output Frequency", getOutputFrequency(st))
-	fmt.Printf(form, "Output Load", getOutputLoad(st))
+	if ol := getOutputLoadThreePhase(st); len(ol) > 0 {
+		for i, v := range ol {
+			label := ""
+			if i == 0 {
+				label = "Output Load"
+			}
+			fmt.Printf(form, label, v)
+		}
+	} else {
+		fmt.Printf(form, "Output Load", getOutputLoad(st))
+	}
 	fmt.Printf(form, "Battery Status", getBatteryStatus(st))
 	fmt.Printf(form, "Battery Capacity", getBatteryCapacity(st))
 	fmt.Printf(form, "RunTime Remaining", getRunTimeRemaining(st))
