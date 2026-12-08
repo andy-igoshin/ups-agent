@@ -25,7 +25,17 @@ func Print(conf *config.Config) error {
 		fmt.Printf(form, "Input Phases", ip)
 	}
 
-	fmt.Printf(form, "Line Voltage", getLineVoltage(st))
+	if lv := getLineVoltageThreePhase(st); len(lv) > 0 {
+		for i, v := range lv {
+			label := ""
+			if i == 0 {
+				label = "Line Voltage"
+			}
+			fmt.Printf(form, label, v)
+		}
+	} else {
+		fmt.Printf(form, "Line Voltage", getLineVoltage(st))
+	}
 	fmt.Printf(form, "Line Frequency", getLineFreq(st))
 	fmt.Printf(form, "Line Fail Cause", getLineFailCause(st))
 	fmt.Printf(form, "Output Voltage", getOutputVoltage(st))

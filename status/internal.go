@@ -224,6 +224,44 @@ func getLineFreq(st map[string]any) string {
 	return fmt.Sprintf("%.1f Гц", f)
 }
 
+func getLineVoltageThreePhase(st map[string]any) (l []string) {
+	if v, ok := st[card.UpsBaseInputPhase]; ok {
+		if val, ok := v.(int); ok && val == 3 {
+			vmin := 0.0
+			vmax := 0.0
+			if v, ok := st[card.UpsSmartInputMaxLineVoltage]; ok {
+				if val, ok := v.(int); ok {
+					vmax = float64(val) / 10
+				}
+			}
+			if v, ok := st[card.UpsSmartInputMinLineVoltage]; ok {
+				if val, ok := v.(int); ok {
+					vmin = float64(val) / 10
+				}
+			}
+			for i, oid := range []struct {
+				phase string
+				oid   string
+			}{
+				{"R", card.UpsThreePhaseInputVoltageR},
+				{"S", card.UpsThreePhaseInputVoltageS},
+				{"T", card.UpsThreePhaseInputVoltageT},
+			} {
+				if v, ok := st[oid.oid]; ok {
+					if val, ok := v.(int); ok {
+						if i == 0 {
+							l = append(l, fmt.Sprintf("%s: %.1f В (%.1f/%.1f В)", oid.phase, float64(val)/10, vmin, vmax))
+						} else {
+							l = append(l, fmt.Sprintf("%s: %.1f В", oid.phase, float64(val)/10))
+						}
+					}
+				}
+			}
+		}
+	}
+	return
+}
+
 func getLineVoltage(st map[string]any) string {
 	vcur := 0.0
 	vmin := 0.0
