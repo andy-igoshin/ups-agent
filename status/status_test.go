@@ -183,6 +183,30 @@ func TestGetFwAndFwCard(t *testing.T) {
 	}
 }
 
+func TestGetInputPhase(t *testing.T) {
+	tests := []struct {
+		val  int
+		want string
+	}{
+		{3, "3"},
+		{1, ""},
+		{2, ""},
+		{0, ""},
+	}
+
+	for _, tt := range tests {
+		st := map[string]any{card.UpsBaseInputPhase: tt.val}
+		got := getInputPhase(st)
+		if got != tt.want {
+			t.Errorf("getInputPhase(%d) = %q, want %q", tt.val, got, tt.want)
+		}
+	}
+
+	if got := getInputPhase(map[string]any{}); got != "" {
+		t.Errorf("getInputPhase() empty = %q, want empty", got)
+	}
+}
+
 func TestGetLineFailCause(t *testing.T) {
 	tests := []struct {
 		val  int

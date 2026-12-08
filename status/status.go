@@ -20,6 +20,11 @@ func Print(conf *config.Config) error {
 	fmt.Printf(form, "UPS Name", getUpsName(st, conf.UpsName))
 	fmt.Printf(form, "Model", getUpsModel(st, conf.Model))
 	fmt.Printf(form, "Status", getOutputStatus(st))
+
+	if ip := getInputPhase(st); len(ip) > 0 {
+		fmt.Printf(form, "Input Phases", ip)
+	}
+
 	fmt.Printf(form, "Line Voltage", getLineVoltage(st))
 	fmt.Printf(form, "Line Frequency", getLineFreq(st))
 	fmt.Printf(form, "Line Fail Cause", getLineFailCause(st))

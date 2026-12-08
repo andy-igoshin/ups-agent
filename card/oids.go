@@ -17,6 +17,7 @@ const (
 	UpsSmartBatteryReplaceIndicator    = ".1.3.6.1.4.1.935.1.1.1.2.2.5.0"
 	UpsSmartBatteryFullChargeVoltage   = ".1.3.6.1.4.1.935.1.1.1.2.2.6.0"
 	UpsSmartBatteryCurrent             = ".1.3.6.1.4.1.935.1.1.1.2.2.7.0"
+	UpsBaseInputPhase                  = ".1.3.6.1.4.1.935.1.1.1.3.1.1.0"
 	UpsSmartInputLineVoltage           = ".1.3.6.1.4.1.935.1.1.1.3.2.1.0"
 	UpsSmartInputMaxLineVoltage        = ".1.3.6.1.4.1.935.1.1.1.3.2.2.0"
 	UpsSmartInputMinLineVoltage        = ".1.3.6.1.4.1.935.1.1.1.3.2.3.0"

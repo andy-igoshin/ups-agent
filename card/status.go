@@ -14,6 +14,7 @@ var statusOids = []string{
 	UpsSmartBatteryTemperature,
 	UpsSmartBatteryRunTimeRemaining,
 	UpsSmartBatteryReplaceIndicator,
+	UpsBaseInputPhase,
 	UpsSmartInputLineVoltage,
 	UpsSmartInputMaxLineVoltage,
 	UpsSmartInputMinLineVoltage,

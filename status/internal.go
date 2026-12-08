@@ -175,6 +175,15 @@ func getLastDiagnosticsDate(st map[string]any) (l string) {
 	return
 }
 
+func getInputPhase(st map[string]any) (s string) {
+	if v, ok := st[card.UpsBaseInputPhase]; ok {
+		if val, ok := v.(int); ok && val == 3 {
+			s = fmt.Sprintf("%d", val)
+		}
+	}
+	return
+}
+
 func getLineFailCause(st map[string]any) (s string) {
 	if v, ok := st[card.UpsSmartInputLineFailCause]; ok {
 		switch v {
