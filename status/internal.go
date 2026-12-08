@@ -9,7 +9,11 @@ import (
 )
 
 func getBatteryCapacity(st map[string]any) (l string) {
-	if v, ok := st[card.UpsSmartBatteryCapacity]; ok {
+	oid := card.UpsSmartBatteryCapacity
+	if isThreePhase(st) {
+		oid = card.UpsThreePhaseBatteryCapacityPercentage
+	}
+	if v, ok := st[oid]; ok {
 		l = fmt.Sprintf("%d%%", v)
 	}
 	return
@@ -55,7 +59,11 @@ func getBatteryStatus(st map[string]any) (s string) {
 }
 
 func getBatteryTemperature(st map[string]any) (l string) {
-	if v, ok := st[card.UpsSmartBatteryTemperature]; ok {
+	oid := card.UpsSmartBatteryTemperature
+	if isThreePhase(st) {
+		oid = card.UpsThreePhaseBatteryTemperature
+	}
+	if v, ok := st[oid]; ok {
 		if val, ok := v.(int); ok {
 			l = fmt.Sprintf("%.1f ℃ ", float64(val)/10)
 		}
@@ -64,7 +72,11 @@ func getBatteryTemperature(st map[string]any) (l string) {
 }
 
 func getBatteryVoltage(st map[string]any) (l string) {
-	if v, ok := st[card.UpsSmartBatteryVoltage]; ok {
+	oid := card.UpsSmartBatteryVoltage
+	if isThreePhase(st) {
+		oid = card.UpsThreePhaseBatteryVoltage
+	}
+	if v, ok := st[oid]; ok {
 		if val, ok := v.(int); ok {
 			l = fmt.Sprintf("%.1f В", float64(val)/10)
 		}
@@ -435,9 +447,15 @@ func getReturnDelay(st map[string]any) (t string) {
 }
 
 func getRunTimeRemaining(st map[string]any) (t string) {
-	if v, ok := st[card.UpsSmartBatteryRunTimeRemaining]; ok {
+	oid := card.UpsSmartBatteryRunTimeRemaining
+	unit := time.Second
+	if isThreePhase(st) {
+		oid = card.UpsThreePhaseBatteryTimeRemain
+		unit = time.Minute
+	}
+	if v, ok := st[oid]; ok {
 		if val, ok := v.(int); ok {
-			d := time.Duration(val) * time.Second
+			d := time.Duration(val) * unit
 			t = d.String()
 		}
 	}
