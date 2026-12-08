@@ -14,6 +14,7 @@ type MonitorData struct {
 	UpsSmartBatteryRunTimeRemaining time.Duration
 	UpsSmartInputLineFailCause      int
 	UpsBaseOutputStatus             int
+	UpsBaseInputPhase               int
 }
 
 var monitorOids = []string{
@@ -23,6 +24,15 @@ var monitorOids = []string{
 	UpsSmartBatteryRunTimeRemaining,
 	UpsSmartInputLineFailCause,
 	UpsBaseOutputStatus,
+	UpsBaseInputPhase,
+	UpsThreePhaseBatteryCapacityPercentage,
+	UpsThreePhaseBatteryTimeRemain,
+}
+
+// threePhaseMonitorOids — OID, которые могут отсутствовать на однофазном ИБП.
+var threePhaseMonitorOids = map[string]bool{
+	UpsThreePhaseBatteryCapacityPercentage: true,
+	UpsThreePhaseBatteryTimeRemain:         true,
 }
 
 type Monitor struct {
@@ -54,40 +64,37 @@ func (m *Monitor) Poll() (*MonitorData, error) {
 		return nil, fmt.Errorf("snmp get(): %s", err)
 	}
 
-	md := MonitorData{}
-	var val int
+	vals := make(map[string]int, len(res.Variables))
 
 	for _, v := range res.Variables {
-
 		if v.Value == nil {
+			// Трёхфазные OID могут отсутствовать на однофазном ИБП.
+			if threePhaseMonitorOids[v.Name] {
+				continue
+			}
 			return nil, fmt.Errorf("OID %s is nil", v.Name)
 		}
 
-		if z := g.ToBigInt(v.Value); z != nil {
-			val = int(z.Int64())
-		} else {
+		z := g.ToBigInt(v.Value)
+		if z == nil {
 			return nil, fmt.Errorf("OID %s: cannot convert %T to int", v.Name, v.Value)
 		}
+		vals[v.Name] = int(z.Int64())
+	}
 
-		switch v.Name {
-		case UpsBaseBatteryStatus:
-			md.UpsBaseBatteryStatus = val
+	md := MonitorData{}
+	md.UpsBaseBatteryStatus = vals[UpsBaseBatteryStatus]
+	md.UpsBaseBatteryTimeOnBattery = time.Duration(vals[UpsBaseBatteryTimeOnBattery]) * time.Second
+	md.UpsSmartInputLineFailCause = vals[UpsSmartInputLineFailCause]
+	md.UpsBaseOutputStatus = vals[UpsBaseOutputStatus]
+	md.UpsBaseInputPhase = vals[UpsBaseInputPhase]
 
-		case UpsBaseBatteryTimeOnBattery:
-			md.UpsBaseBatteryTimeOnBattery = time.Duration(val) * time.Second
-
-		case UpsSmartBatteryCapacity:
-			md.UpsSmartBatteryCapacity = val
-
-		case UpsSmartBatteryRunTimeRemaining:
-			md.UpsSmartBatteryRunTimeRemaining = time.Duration(val) * time.Second
-
-		case UpsSmartInputLineFailCause:
-			md.UpsSmartInputLineFailCause = val
-
-		case UpsBaseOutputStatus:
-			md.UpsBaseOutputStatus = val
-		}
+	if md.UpsBaseInputPhase == 3 {
+		md.UpsSmartBatteryCapacity = vals[UpsThreePhaseBatteryCapacityPercentage]
+		md.UpsSmartBatteryRunTimeRemaining = time.Duration(vals[UpsThreePhaseBatteryTimeRemain]) * time.Minute
+	} else {
+		md.UpsSmartBatteryCapacity = vals[UpsSmartBatteryCapacity]
+		md.UpsSmartBatteryRunTimeRemaining = time.Duration(vals[UpsSmartBatteryRunTimeRemaining]) * time.Second
 	}
 
 	return &md, nil
