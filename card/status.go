@@ -20,6 +20,7 @@ var statusOids = []string{
 	UpsSmartInputMinLineVoltage,
 	UpsSmartInputFrequency,
 	UpsSmartInputLineFailCause,
+	UpsThreePhaseInputFrequency,
 	UpsBaseOutputStatus,
 	UpsSmartOutputVoltage,
 	UpsSmartOutputFrequency,

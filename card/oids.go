@@ -23,6 +23,7 @@ const (
 	UpsSmartInputMinLineVoltage        = ".1.3.6.1.4.1.935.1.1.1.3.2.3.0"
 	UpsSmartInputFrequency             = ".1.3.6.1.4.1.935.1.1.1.3.2.4.0"
 	UpsSmartInputLineFailCause         = ".1.3.6.1.4.1.935.1.1.1.3.2.5.0"
+	UpsThreePhaseInputFrequency        = ".1.3.6.1.4.1.935.1.1.1.8.2.1.0"
 	UpsBaseOutputStatus                = ".1.3.6.1.4.1.935.1.1.1.4.1.1.0"
 	UpsSmartOutputVoltage              = ".1.3.6.1.4.1.935.1.1.1.4.2.1.0"
 	UpsSmartOutputFrequency            = ".1.3.6.1.4.1.935.1.1.1.4.2.2.0"

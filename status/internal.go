@@ -210,7 +210,13 @@ func getLineFailCause(st map[string]any) (s string) {
 
 func getLineFreq(st map[string]any) string {
 	f := 0.0
-	if v, ok := st[card.UpsSmartInputFrequency]; ok {
+	oid := card.UpsSmartInputFrequency
+	if v, ok := st[card.UpsBaseInputPhase]; ok {
+		if val, ok := v.(int); ok && val == 3 {
+			oid = card.UpsThreePhaseInputFrequency
+		}
+	}
+	if v, ok := st[oid]; ok {
 		if val, ok := v.(int); ok {
 			f = float64(val) / 10
 		}
