@@ -16,6 +16,11 @@ func getOids(addr, community string, oids []string) (map[string]any, error) {
 	}
 	defer snmp.Conn.Close()
 
+	return fetchOids(snmp, oids)
+}
+
+func fetchOids(snmp *g.GoSNMP, oids []string) (map[string]any, error) {
+
 	res, err := snmp.Get(oids)
 	if err != nil {
 		return nil, fmt.Errorf("snmp get(): %s", err)
