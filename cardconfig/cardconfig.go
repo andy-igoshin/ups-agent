@@ -47,6 +47,8 @@ func printConfig(conf *config.Config) error {
 	return nil
 }
 
+// setDefaultConfig вручную устанавливает параметры по умолчанию,
+// которые поддерживают запись на карте (OID UpsSmartConfigSetEEPROMDefaults не работает).
 func setDefaultConfig(conf *config.Config) error {
 
 	data := make(map[string]int, 8)
