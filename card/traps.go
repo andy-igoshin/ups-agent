@@ -56,7 +56,7 @@ var traps = map[string]trapSpec{
 	".1.3.6.1.4.1.935.0.53": {name: "upsBypassReturn", send: true},
 	".1.3.6.1.4.1.935.0.54": {name: "upsShortCircuitShutdown", send: true, shutdown: true},
 	".1.3.6.1.4.1.935.0.55": {name: "upsInverterOutputFailShutdown", send: true, shutdown: true},
-	".1.3.6.1.4.1.935.0.56": {name: "upsBypassBreadkerOnShutdown", send: true},
+	".1.3.6.1.4.1.935.0.56": {name: "upsBypassBreakerOnShutdown", send: true},
 	".1.3.6.1.4.1.935.0.57": {name: "upsHighDCShutdown", send: true, shutdown: true},
 	".1.3.6.1.4.1.935.0.58": {name: "upsEmergencyStop", send: true, shutdown: true},
 	".1.3.6.1.4.1.935.0.59": {name: "upsInverterMode", send: true},
