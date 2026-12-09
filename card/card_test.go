@@ -110,6 +110,26 @@ func TestGetTrapInfo_ObjectIdentifier(t *testing.T) {
 	}
 }
 
+func TestGetTrapInfo_ObjectIdentifierWithNonTrapOctetString(t *testing.T) {
+	logger, _ := newTestLogger(t)
+	defer logger.Close()
+
+	packet := &g.SnmpPacket{
+		Variables: []g.SnmpPDU{
+			{Name: ".1.3.6.1.2.1.1.5.0", Type: g.OctetString, Value: []byte("ups-host")},
+			{Name: ".1.3.6.1.6.3.1.1.4.1.0", Type: g.ObjectIdentifier, Value: ".1.3.6.1.6.3.1.1.5.1"},
+		},
+	}
+
+	oid, desc := getTrapInfo(packet, logger)
+	if oid != ".1.3.6.1.6.3.1.1.5.1" {
+		t.Errorf("oid = %q, want %q", oid, ".1.3.6.1.6.3.1.1.5.1")
+	}
+	if desc != "UPS Cold Start" {
+		t.Errorf("desc = %q, want %q", desc, "UPS Cold Start")
+	}
+}
+
 func TestGetTrapInfo_Empty(t *testing.T) {
 	logger, _ := newTestLogger(t)
 	defer logger.Close()

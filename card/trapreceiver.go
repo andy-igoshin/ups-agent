@@ -38,9 +38,11 @@ func getTrapInfo(packet *g.SnmpPacket, logger *log.Logger) (oid, desc string) {
 
 	for _, v := range packet.Variables {
 		if v.Type == g.OctetString {
-			oid = v.Name
-			desc = string(v.Value.([]byte))
-			break
+			if _, ok := traps[v.Name]; ok {
+				oid = v.Name
+				desc = string(v.Value.([]byte))
+				break
+			}
 		}
 	}
 
@@ -56,6 +58,8 @@ func getTrapInfo(packet *g.SnmpPacket, logger *log.Logger) (oid, desc string) {
 					desc = ts.desc
 					break ex
 				}
+			case g.OctetString:
+				val = string(v.Value.([]byte))
 			case g.TimeTicks:
 				continue
 			case g.Null:
