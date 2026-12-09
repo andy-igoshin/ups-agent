@@ -165,6 +165,49 @@ func TestLoggerReopen(t *testing.T) {
 	}
 }
 
+func TestLoggerReopenError(t *testing.T) {
+	tmpDir, err := os.MkdirTemp("", "ups-agent-log-reopen-err-test")
+	if err != nil {
+		t.Fatalf("failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tmpDir)
+
+	conf := &config.Config{}
+	conf.Logger.LogDir = tmpDir
+	conf.Logger.FileName = "reopen_err.log"
+	conf.Logger.Level = "info"
+
+	logger, err := New(conf)
+	if err != nil || logger == nil {
+		t.Fatalf("New() failed: %v", err)
+	}
+	defer logger.Close()
+
+	logger.Info("before failed reopen")
+
+	logPath := filepath.Join(tmpDir, "reopen_err.log")
+
+	// Point logdir to a non-existent directory so Reopen fails
+	logger.logdir = filepath.Join(tmpDir, "nonexistent")
+	logger.Reopen()
+
+	logger.Info("after failed reopen")
+	logger.Close()
+
+	content, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("failed to read log file: %v", err)
+	}
+
+	logStr := string(content)
+	if !strings.Contains(logStr, "[error] Reopen log error:") {
+		t.Errorf("expected log to contain reopen error, got:\n%s", logStr)
+	}
+	if !strings.Contains(logStr, "after failed reopen") {
+		t.Errorf("expected log to continue writing to old file after failed reopen, got:\n%s", logStr)
+	}
+}
+
 func TestLoggerLevelFiltering(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "ups-agent-log-filter-test")
 	if err != nil {

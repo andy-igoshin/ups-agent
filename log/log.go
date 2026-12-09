@@ -54,7 +54,7 @@ func (l *Logger) Close() {
 func (l *Logger) Reopen() {
 	newFile, err := os.OpenFile(filepath.Join(l.logdir, l.filename), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0644)
 	if err != nil {
-		log.Printf("Reopen log error: %s", err)
+		l.Error("Reopen log error: %s", err)
 		return
 	}
 
