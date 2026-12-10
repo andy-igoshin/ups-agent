@@ -10,12 +10,20 @@ import (
 	"github.com/jinzhu/configor"
 )
 
+// Данные заполняются при сборке через -ldflags
+var (
+	Version   = "dev"
+	Commit    = "none"
+	BuildTime = "unknown"
+)
+
 const (
 	CliUnknown = iota
 	CliCardConfigGet
 	CliCardConfigSet
 	CliCardConfigDefault
 	CliStatus
+	CliVersion
 )
 
 type Config struct {
@@ -60,9 +68,14 @@ type Config struct {
 		UpsSleepTime       time.Duration `default:"-1m"`
 	}
 
-	cliType int
 	cliDump bool
 	cliTest bool
+	cliType int
+}
+
+func GetVersion() string {
+	return fmt.Sprintf("ups-agent\n  version:  %s\n  commit:   %s\n  built:    %s",
+		Version, Commit, BuildTime)
 }
 
 func New() (*Config, error) {
@@ -75,6 +88,7 @@ func New() (*Config, error) {
 	var configtest bool
 	var dir string
 	var status bool
+	var version bool
 
 	if execPath, err := os.Executable(); err == nil {
 		dir = filepath.Dir(execPath)
@@ -85,6 +99,7 @@ func New() (*Config, error) {
 	flag.BoolVar(&configdump, "configdump", false, "Perform configuration file dump")
 	flag.BoolVar(&configtest, "configtest", false, "Perform configuration file test")
 	flag.BoolVar(&status, "status", false, "Print UPS status")
+	flag.BoolVar(&version, "version", false, "Print version and exit")
 	flag.Parse()
 
 	if err := configor.Load(config, configfile); err != nil {
@@ -111,6 +126,10 @@ func New() (*Config, error) {
 
 	if status {
 		config.cliType = CliStatus
+	}
+
+	if version {
+		config.cliType = CliVersion
 	}
 
 	if len(cardconfig) > 0 {
@@ -156,4 +175,11 @@ func (c *Config) IsStatus() (t bool) {
 
 func (c *Config) IsTest() bool {
 	return c.cliTest
+}
+
+func (c *Config) IsVersion() (t bool) {
+	if c.cliType == CliVersion {
+		t = true
+	}
+	return
 }

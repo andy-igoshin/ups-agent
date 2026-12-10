@@ -28,6 +28,11 @@ func main() {
 		return
 	}
 
+	if conf.IsVersion() {
+		fmt.Println(config.GetVersion())
+		return
+	}
+
 	if conf.IsStatus() {
 		if err := status.Print(conf); err != nil {
 			fmt.Fprintln(os.Stderr, err)
