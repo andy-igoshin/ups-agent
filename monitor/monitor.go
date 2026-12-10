@@ -76,13 +76,26 @@ func poll(mon *card.Monitor, conf *config.Config, p *poweroff.PowerOff, logger *
 		return
 
 	default:
-		logger.Debug("UPS output status is %d", md.UpsBaseOutputStatus)
-		return
+		// Нестандартный или неизвестный статус выхода. Не блокируем
+		// проверку порогов: решение о работе от батареи принимается
+		// в onBattery() по вторичному признаку TimeOnBattery.
+		logger.Warn("UPS output status is %d", md.UpsBaseOutputStatus)
 	}
 
-	if need, reason := checkPoweroff(md, conf); need {
-		p.Poweroff(reason)
+	if onBattery(md) {
+		if need, reason := checkPoweroff(md, conf); need {
+			p.Poweroff(reason)
+		}
 	}
+}
+
+// onBattery сообщает, что ИБП работает от батареи. Основной признак —
+// статус выхода OnBattery. Для карт, которые отдают unknown(1) или
+// нестандартный код, используется вторичный признак: счётчик времени
+// на батарее больше нуля (обнуляется при возврате в Online).
+func onBattery(md *card.MonitorData) bool {
+	return md.UpsBaseOutputStatus == card.UpsBaseOutputStatusOnBattery ||
+		md.UpsBaseBatteryTimeOnBattery > 0
 }
 
 // checkPoweroff проверяет условия отключения системы по данным опроса ИБП
