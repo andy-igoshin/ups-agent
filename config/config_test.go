@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -286,5 +288,125 @@ func TestConfigMethods(t *testing.T) {
 	}
 	if !c2.IsStatus() {
 		t.Error("IsStatus() should be true for CliStatus")
+	}
+}
+
+func TestPoweroffCmd(t *testing.T) {
+	// Создаём временный исполняемый файл с абсолютным путём,
+	// чтобы проверить валидный сценарий без зависимости от /sbin/poweroff.
+	dir := t.TempDir()
+	script := filepath.Join(dir, "poweroff")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\n"), 0755); err != nil {
+		t.Fatalf("cannot create temp script: %v", err)
+	}
+
+	tests := []struct {
+		name    string
+		config  Config
+		want    string
+		wantErr bool
+	}{
+		{
+			name: "poweroff disabled",
+			config: Config{
+				PowerCtl: struct {
+					Poweroff     bool          `default:"true"`
+					PoweroffCmd  string        `default:"/sbin/poweroff"`
+					BatteryLevel int           `default:"10"`
+					Minutes      time.Duration `default:"10m"`
+					Timeout      time.Duration `default:"0s"`
+					UpsPoweroff  bool
+				}{
+					Poweroff:    false,
+					PoweroffCmd: "/sbin/poweroff",
+				},
+			},
+			want:    "",
+			wantErr: false,
+		},
+		{
+			name: "empty command",
+			config: Config{
+				PowerCtl: struct {
+					Poweroff     bool          `default:"true"`
+					PoweroffCmd  string        `default:"/sbin/poweroff"`
+					BatteryLevel int           `default:"10"`
+					Minutes      time.Duration `default:"10m"`
+					Timeout      time.Duration `default:"0s"`
+					UpsPoweroff  bool
+				}{
+					Poweroff:    true,
+					PoweroffCmd: "   ",
+				},
+			},
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name: "relative path",
+			config: Config{
+				PowerCtl: struct {
+					Poweroff     bool          `default:"true"`
+					PoweroffCmd  string        `default:"/sbin/poweroff"`
+					BatteryLevel int           `default:"10"`
+					Minutes      time.Duration `default:"10m"`
+					Timeout      time.Duration `default:"0s"`
+					UpsPoweroff  bool
+				}{
+					Poweroff:    true,
+					PoweroffCmd: "poweroff",
+				},
+			},
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name: "file not exists",
+			config: Config{
+				PowerCtl: struct {
+					Poweroff     bool          `default:"true"`
+					PoweroffCmd  string        `default:"/sbin/poweroff"`
+					BatteryLevel int           `default:"10"`
+					Minutes      time.Duration `default:"10m"`
+					Timeout      time.Duration `default:"0s"`
+					UpsPoweroff  bool
+				}{
+					Poweroff:    true,
+					PoweroffCmd: filepath.Join(dir, "does-not-exist"),
+				},
+			},
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name: "valid absolute path with args",
+			config: Config{
+				PowerCtl: struct {
+					Poweroff     bool          `default:"true"`
+					PoweroffCmd  string        `default:"/sbin/poweroff"`
+					BatteryLevel int           `default:"10"`
+					Minutes      time.Duration `default:"10m"`
+					Timeout      time.Duration `default:"0s"`
+					UpsPoweroff  bool
+				}{
+					Poweroff:    true,
+					PoweroffCmd: script + " --force --no-wall",
+				},
+			},
+			want:    script + " --force --no-wall",
+			wantErr: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := poweroffCmd(&tt.config)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("poweroffCmd() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Errorf("poweroffCmd() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

@@ -151,7 +151,7 @@ func TestGetEnvHumidity(t *testing.T) {
 		card.UpsEnvOverHumidity:  80,
 	}
 	got := getEnvHumidity(st)
-	want := "45% (20/80)"
+	want := "45% (20/80%)"
 	if got != want {
 		t.Errorf("getEnvHumidity() = %q, want %q", got, want)
 	}
