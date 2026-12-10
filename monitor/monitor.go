@@ -27,6 +27,9 @@ func Run(conf *config.Config, logger *log.Logger, trapc chan string) {
 	ticker := time.NewTicker(conf.Snmp.PollTime)
 	defer ticker.Stop()
 
+	// Первый опрос выполняется сразу при старте, не дожидаясь PollTime.
+	poll(mon, conf, p, logger)
+
 	for {
 		select {
 		case trap := <-trapc:
@@ -40,54 +43,72 @@ func Run(conf *config.Config, logger *log.Logger, trapc chan string) {
 			// next polling
 		}
 
-		md, err := mon.Poll()
-		if err != nil {
-			logger.Error("%s", err)
-			continue
-		}
-
-		switch md.UpsBaseOutputStatus {
-		case card.UpsBaseOutputStatusOnline:
-			logger.Debug("UPS output run Online, BatteryCapacity(%d%%)", md.UpsSmartBatteryCapacity)
-			continue
-
-		case card.UpsBaseOutputStatusOnBattery:
-			logger.Alert("UPS run on battery power, BatteryCapacity(%d%%), TimeOnBattery(%s), RunTimeRemaining(%s)",
-				md.UpsSmartBatteryCapacity,
-				md.UpsBaseBatteryTimeOnBattery,
-				md.UpsSmartBatteryRunTimeRemaining)
-
-		case card.UpsBaseOutputStatusBypass:
-			logger.Alert("UPS run in Bypass mode")
-			continue
-
-		case card.UpsBaseOutputStatusSleep:
-			logger.Alert("UPS enter Sleep mode")
-			continue
-
-		default:
-			logger.Debug("UPS output status is %d", md.UpsBaseOutputStatus)
-			continue
-		}
-
-		if md.UpsBaseBatteryStatus == card.UpsBaseBatteryStatusLow {
-			p.Poweroff(fmt.Sprintf("Initiated system shutdown process, low battery level, BatteryCapacity(%d%%)",
-				md.UpsSmartBatteryCapacity))
-		}
-
-		if md.UpsSmartBatteryCapacity <= conf.PowerCtl.BatteryLevel {
-			p.Poweroff(fmt.Sprintf("Initiated system shutdown process, BatteryCapacity(%d%%) <= BatteryLevel(%d%%)",
-				md.UpsSmartBatteryCapacity, conf.PowerCtl.BatteryLevel))
-		}
-
-		if md.UpsSmartBatteryRunTimeRemaining <= conf.PowerCtl.Minutes {
-			p.Poweroff(fmt.Sprintf("Initiated system shutdown process, RunTimeRemaining(%s) <= Minutes(%s)",
-				md.UpsSmartBatteryRunTimeRemaining, conf.PowerCtl.Minutes))
-		}
-
-		if conf.PowerCtl.Timeout > 0 && md.UpsBaseBatteryTimeOnBattery >= conf.PowerCtl.Timeout {
-			p.Poweroff(fmt.Sprintf("Initiated system shutdown process, TimeOnBattery(%s) >= Timeout(%s)",
-				md.UpsBaseBatteryTimeOnBattery, conf.PowerCtl.Timeout))
-		}
+		poll(mon, conf, p, logger)
 	}
+}
+
+// poll выполняет опрос ИБП и принимает решение о выключении системы.
+func poll(mon *card.Monitor, conf *config.Config, p *poweroff.PowerOff, logger *log.Logger) {
+
+	md, err := mon.Poll()
+	if err != nil {
+		logger.Error("%s", err)
+		return
+	}
+
+	switch md.UpsBaseOutputStatus {
+	case card.UpsBaseOutputStatusOnline:
+		logger.Debug("UPS output run Online, BatteryCapacity(%d%%)", md.UpsSmartBatteryCapacity)
+		return
+
+	case card.UpsBaseOutputStatusOnBattery:
+		logger.Alert("UPS run on battery power, BatteryCapacity(%d%%), TimeOnBattery(%s), RunTimeRemaining(%s)",
+			md.UpsSmartBatteryCapacity,
+			md.UpsBaseBatteryTimeOnBattery,
+			md.UpsSmartBatteryRunTimeRemaining)
+
+	case card.UpsBaseOutputStatusBypass:
+		logger.Alert("UPS run in Bypass mode")
+		return
+
+	case card.UpsBaseOutputStatusSleep:
+		logger.Alert("UPS enter Sleep mode")
+		return
+
+	default:
+		logger.Debug("UPS output status is %d", md.UpsBaseOutputStatus)
+		return
+	}
+
+	if need, reason := checkPoweroff(md, conf); need {
+		p.Poweroff(reason)
+	}
+}
+
+// checkPoweroff проверяет условия отключения системы по данным опроса ИБП
+// и настройкам PowerCtl. Возвращает need=true и информационную причину,
+// если выключение требуется.
+func checkPoweroff(md *card.MonitorData, conf *config.Config) (need bool, reason string) {
+
+	if md.UpsBaseBatteryStatus == card.UpsBaseBatteryStatusLow {
+		return true, fmt.Sprintf("Initiated system shutdown process, low battery level, BatteryCapacity(%d%%)",
+			md.UpsSmartBatteryCapacity)
+	}
+
+	if md.UpsSmartBatteryCapacity <= conf.PowerCtl.BatteryLevel {
+		return true, fmt.Sprintf("Initiated system shutdown process, BatteryCapacity(%d%%) <= BatteryLevel(%d%%)",
+			md.UpsSmartBatteryCapacity, conf.PowerCtl.BatteryLevel)
+	}
+
+	if md.UpsSmartBatteryRunTimeRemaining <= conf.PowerCtl.Minutes {
+		return true, fmt.Sprintf("Initiated system shutdown process, RunTimeRemaining(%s) <= Minutes(%s)",
+			md.UpsSmartBatteryRunTimeRemaining, conf.PowerCtl.Minutes)
+	}
+
+	if conf.PowerCtl.Timeout > 0 && md.UpsBaseBatteryTimeOnBattery >= conf.PowerCtl.Timeout {
+		return true, fmt.Sprintf("Initiated system shutdown process, TimeOnBattery(%s) >= Timeout(%s)",
+			md.UpsBaseBatteryTimeOnBattery, conf.PowerCtl.Timeout)
+	}
+
+	return false, ""
 }
