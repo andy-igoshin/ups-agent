@@ -3,3 +3,4 @@ ups-agent
 *.CU*
 *.log
 ups-agent.yml
+plans/
