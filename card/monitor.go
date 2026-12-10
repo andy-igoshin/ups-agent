@@ -36,20 +36,37 @@ var threePhaseMonitorOids = map[string]bool{
 }
 
 type Monitor struct {
-	snmp *g.GoSNMP
+	snmp      *g.GoSNMP
+	addr      string
+	community string
 }
 
 func NewMonitor(addr, community string) (*Monitor, error) {
 	m := &Monitor{
-		snmp: newSnmpClient(addr, community),
+		addr:      addr,
+		community: community,
 	}
 
-	err := m.snmp.Connect()
-	if err != nil {
-		return nil, fmt.Errorf("snmp connect(): %s", err)
+	if err := m.connect(); err != nil {
+		return nil, err
 	}
 
 	return m, nil
+}
+
+// connect закрывает существующий сокет (если он есть) и создаёт новое
+// соединение с ИБП. Используется как при старте, так и для переподключения
+// после сетевой ошибки (переподнятие интерфейса, «липкий» ECONNREFUSED
+// на connected UDP-сокете и т.п.).
+func (m *Monitor) connect() error {
+	m.Close()
+
+	m.snmp = newSnmpClient(m.addr, m.community)
+	if err := m.snmp.Connect(); err != nil {
+		return fmt.Errorf("snmp connect(): %s", err)
+	}
+
+	return nil
 }
 
 func (m *Monitor) Close() {
@@ -61,7 +78,16 @@ func (m *Monitor) Close() {
 func (m *Monitor) Poll() (*MonitorData, error) {
 	res, err := m.snmp.Get(monitorOids)
 	if err != nil {
-		return nil, fmt.Errorf("snmp get(): %s", err)
+		// Сокет мог «сломаться» (ECONNREFUSED, ENETUNREACH после
+		// переподнятия интерфейса и т.п.). Пересоздаём соединение и
+		// пробуем ещё раз, прежде чем вернуть ошибку вызывающему коду.
+		if cerr := m.connect(); cerr != nil {
+			return nil, fmt.Errorf("snmp get(): %s; reconnect(): %s", err, cerr)
+		}
+		res, err = m.snmp.Get(monitorOids)
+		if err != nil {
+			return nil, fmt.Errorf("snmp get(): %s", err)
+		}
 	}
 
 	vals := make(map[string]int, len(res.Variables))
