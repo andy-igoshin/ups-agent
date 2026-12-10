@@ -69,106 +69,160 @@ func setDefaultConfig(conf *config.Config) error {
 	return nil
 }
 
-func writeConfig(conf *config.Config) error {
+// buildConfigData формирует и валидирует карту OID -> значение для операции set.
+// Параметры со значением по умолчанию (-1) пропускаются. При пустом результате
+// возвращается пустая карта без ошибки.
+func buildConfigData(c *config.Config) (map[string]int, error) {
 
-	c := conf.CardConfig
 	data := make(map[string]int, 11)
 
 	// UpsSmartConfigRatedOutputVoltage
-	switch c.RatedOutputVoltage {
+	switch c.CardConfig.RatedOutputVoltage {
 	case 220, 225, 230, 240:
-		data[card.UpsSmartConfigRatedOutputVoltage] = c.RatedOutputVoltage * 10
+		data[card.UpsSmartConfigRatedOutputVoltage] = c.CardConfig.RatedOutputVoltage * 10
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid RatedOutputVoltage: %d", c.RatedOutputVoltage)
+		return nil, fmt.Errorf("cardconfig: invalid RatedOutputVoltage: %d", c.CardConfig.RatedOutputVoltage)
 	}
 
 	// UpsSmartConfigHighTransferVolt
-	switch c.HighTransferVolt {
+	switch c.CardConfig.HighTransferVolt {
 	case 253, 264, 271, 280:
-		data[card.UpsSmartConfigHighTransferVolt] = c.HighTransferVolt * 10
+		data[card.UpsSmartConfigHighTransferVolt] = c.CardConfig.HighTransferVolt * 10
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid HighTransferVolt: %d", c.HighTransferVolt)
+		return nil, fmt.Errorf("cardconfig: invalid HighTransferVolt: %d", c.CardConfig.HighTransferVolt)
 	}
 
 	// UpsSmartConfigLowTransferVolt
-	switch c.LowTransferVolt {
+	switch c.CardConfig.LowTransferVolt {
 	case 188, 196, 204, 208:
-		data[card.UpsSmartConfigLowTransferVolt] = c.LowTransferVolt * 10
+		data[card.UpsSmartConfigLowTransferVolt] = c.CardConfig.LowTransferVolt * 10
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid LowTransferVolt: %d", c.LowTransferVolt)
+		return nil, fmt.Errorf("cardconfig: invalid LowTransferVolt: %d", c.CardConfig.LowTransferVolt)
 	}
 
 	// UpsSmartConfigAlarm
-	switch c.Alarm {
+	switch c.CardConfig.Alarm {
 	case 1, 2, 3:
-		data[card.UpsSmartConfigAlarm] = c.Alarm
+		data[card.UpsSmartConfigAlarm] = c.CardConfig.Alarm
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid Alarm: %d", c.Alarm)
+		return nil, fmt.Errorf("cardconfig: invalid Alarm: %d", c.CardConfig.Alarm)
 	}
 
 	// UpsSmartConfigAlarmTimer
-	switch int(c.AlarmTimer / time.Second) {
+	alarmTimer, err := toSeconds(c.CardConfig.AlarmTimer)
+	if err != nil {
+		return nil, err
+	}
+	switch alarmTimer {
 	case 0, 30:
-		data[card.UpsSmartConfigAlarmTimer] = int(c.AlarmTimer / time.Second)
+		data[card.UpsSmartConfigAlarmTimer] = alarmTimer
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid AlarmTimer: %s", c.AlarmTimer)
+		return nil, fmt.Errorf("cardconfig: invalid AlarmTimer: %s", c.CardConfig.AlarmTimer)
 	}
 
 	// UpsSmartConfigMinReturnCapacity
-	switch c.MinReturnCapacity {
+	switch c.CardConfig.MinReturnCapacity {
 	case 0, 10, 25, 90:
-		data[card.UpsSmartConfigMinReturnCapacity] = c.MinReturnCapacity
+		data[card.UpsSmartConfigMinReturnCapacity] = c.CardConfig.MinReturnCapacity
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid MinReturnCapacity: %d", c.MinReturnCapacity)
+		return nil, fmt.Errorf("cardconfig: invalid MinReturnCapacity: %d", c.CardConfig.MinReturnCapacity)
 	}
 
 	// UpsSmartConfigSensitivity
-	switch c.Sensitivity {
+	switch c.CardConfig.Sensitivity {
 	case 1, 2, 3, 4:
-		data[card.UpsSmartConfigSensitivity] = c.Sensitivity
+		data[card.UpsSmartConfigSensitivity] = c.CardConfig.Sensitivity
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid Sensitivity: %d", c.Sensitivity)
+		return nil, fmt.Errorf("cardconfig: invalid Sensitivity: %d", c.CardConfig.Sensitivity)
 	}
 
 	// UpsSmartConfigLowBatteryRunTime
-	switch int(c.LowBatteryRunTime / time.Second) {
+	lowBatteryRunTime, err := toSeconds(c.CardConfig.LowBatteryRunTime)
+	if err != nil {
+		return nil, err
+	}
+	switch lowBatteryRunTime {
 	case 120, 300, 420, 600:
-		data[card.UpsSmartConfigLowBatteryRunTime] = int(c.LowBatteryRunTime / time.Second)
+		data[card.UpsSmartConfigLowBatteryRunTime] = lowBatteryRunTime
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid LowBatteryRunTime: %s", c.LowBatteryRunTime)
+		return nil, fmt.Errorf("cardconfig: invalid LowBatteryRunTime: %s", c.CardConfig.LowBatteryRunTime)
 	}
 
 	// UpsSmartConfigReturnDelay
-	switch int(c.ReturnDelay / time.Second) {
+	returnDelay, err := toSeconds(c.CardConfig.ReturnDelay)
+	if err != nil {
+		return nil, err
+	}
+	switch returnDelay {
 	case 0, 60, 180, 300:
-		data[card.UpsSmartConfigReturnDelay] = int(c.ReturnDelay / time.Second)
+		data[card.UpsSmartConfigReturnDelay] = returnDelay
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid ReturnDelay: %s", c.ReturnDelay)
+		return nil, fmt.Errorf("cardconfig: invalid ReturnDelay: %s", c.CardConfig.ReturnDelay)
 	}
 
 	// UpsSmartConfigShutoffDelay
-	switch int(c.ShutoffDelay / time.Second) {
+	shutoffDelay, err := toSeconds(c.CardConfig.ShutoffDelay)
+	if err != nil {
+		return nil, err
+	}
+	switch shutoffDelay {
 	case 12, 18, 24, 30, 36, 42, 48, 54, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600:
-		data[card.UpsSmartConfigShutoffDelay] = int(c.ShutoffDelay / time.Second)
+		data[card.UpsSmartConfigShutoffDelay] = shutoffDelay
 	case -1:
 	default:
-		return fmt.Errorf("cardconfig: invalid ShutoffDelay: %s", c.ShutoffDelay)
+		return nil, fmt.Errorf("cardconfig: invalid ShutoffDelay: %s", c.CardConfig.ShutoffDelay)
 	}
 
 	// UpsSmartConfigUpsSleepTime
-	switch int(c.UpsSleepTime / time.Minute) {
-	case -1:
+	upsSleepTime, err := toMinutes(c.CardConfig.UpsSleepTime)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case upsSleepTime == -1:
+	case upsSleepTime >= 0 && upsSleepTime <= 9999:
+		data[card.UpsSmartConfigUpsSleepTime] = upsSleepTime
 	default:
-		data[card.UpsSmartConfigUpsSleepTime] = int(c.UpsSleepTime / time.Minute)
+		return nil, fmt.Errorf("cardconfig: invalid UpsSleepTime: %s (must be 0..9999 minutes)", c.CardConfig.UpsSleepTime)
+	}
+
+	return data, nil
+}
+
+// toSeconds преобразует time.Duration в целое число секунд, проверяя кратность.
+func toSeconds(d time.Duration) (int, error) {
+	if d%time.Second != 0 {
+		return 0, fmt.Errorf("cardconfig: %s is not a whole number of seconds", d)
+	}
+	return int(d / time.Second), nil
+}
+
+// toMinutes преобразует time.Duration в целое число минут, проверяя кратность.
+func toMinutes(d time.Duration) (int, error) {
+	if d%time.Minute != 0 {
+		return 0, fmt.Errorf("cardconfig: %s is not a whole number of minutes", d)
+	}
+	return int(d / time.Minute), nil
+}
+
+func writeConfig(conf *config.Config) error {
+
+	data, err := buildConfigData(conf)
+	if err != nil {
+		return err
+	}
+
+	if len(data) == 0 {
+		return fmt.Errorf("cardconfig: nothing to set: all cardconfig parameters are unset")
 	}
 
 	if err := card.SetOids(conf.Snmp.Addr, conf.Snmp.Community, data); err != nil {
