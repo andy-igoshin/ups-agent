@@ -132,7 +132,7 @@ func getEnvHumidity(st map[string]any) (s string) {
 					hu = valUnder
 				}
 			}
-			s = fmt.Sprintf("%.d%% (%d/%d)", h, hu, ho)
+			s = fmt.Sprintf("%d%% (%d/%d%%)", h, hu, ho)
 		}
 	}
 	return
