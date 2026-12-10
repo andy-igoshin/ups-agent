@@ -93,7 +93,9 @@ func (m *Monitor) Poll() (*MonitorData, error) {
 	vals := make(map[string]int, len(res.Variables))
 
 	for _, v := range res.Variables {
-		if v.Value == nil {
+		// Явная проверка типа PDU надёжнее, чем проверка v.Value == nil:
+		// для NoSuchObject/NoSuchInstance/EndOfMibView поле Value равно nil.
+		if v.Type == g.NoSuchObject || v.Type == g.NoSuchInstance || v.Type == g.EndOfMibView || v.Value == nil {
 			// Трёхфазные OID могут отсутствовать на однофазном ИБП.
 			if threePhaseMonitorOids[v.Name] {
 				continue

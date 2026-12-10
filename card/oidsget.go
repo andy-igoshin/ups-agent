@@ -30,6 +30,13 @@ func fetchOids(snmp *g.GoSNMP, oids []string) (map[string]any, error) {
 
 	for _, v := range res.Variables {
 
+		// Явная проверка типа PDU надёжнее, чем проверка v.Value == nil:
+		// для NoSuchObject/NoSuchInstance/EndOfMibView поле Value равно nil,
+		// но такие varbind'ы следует пропускать независимо от содержимого.
+		if v.Type == g.NoSuchObject || v.Type == g.NoSuchInstance || v.Type == g.EndOfMibView {
+			continue
+		}
+
 		if v.Value == nil {
 			continue
 		}
